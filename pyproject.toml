@@ -1,7 +1,7 @@
 [project]
 name = "pb-lead-analysis"
 version = "0.1.0"
-description = "Add your description here"
+description = "Gamma distribution fitting to bioavailable lead water-quality data (Python port of Pb.R)"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
@@ -9,4 +9,20 @@ dependencies = [
     "numpy>=2.4.2",
     "pandas>=3.0.1",
     "scipy>=1.17.0",
+]
+
+[project.scripts]
+pb-analysis = "main:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pb_lead_analysis"]
+
+[tool.uv]
+dev-dependencies = [
+    "pytest>=8.0",
+    "ruff>=0.4",
 ]

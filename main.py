@@ -1,11 +1,11 @@
 """
 Main entry point — replicates the top-level execution of Pb.R.
 
-Run from the project root with:
+Place this file at the project root (alongside pyproject.toml) and run:
 
-    uv run python -m pb_lead_analysis.main
+    uv run python main.py
 
-Or after installing the package:
+Or, after installing the package (which registers the console script):
 
     uv run pb-analysis
 """
@@ -15,6 +15,8 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+import numpy as np
+
 from pb_lead_analysis.analysis import (
     fit_gamma_bootstrap,
     fit_gamma_global,
@@ -23,17 +25,16 @@ from pb_lead_analysis.analysis import (
     plot_best_fit,
     refine_bootstrap,
     _load_best,
-    _save_best,
 )
 
 # ---------------------------------------------------------------------------
-# Project-relative paths  (all I/O stays inside the project)
+# Project-relative paths  (all I/O stays inside the project tree)
 # ---------------------------------------------------------------------------
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parent
 DATA_DIR = PROJECT_ROOT / "data"
 RESULTS_DIR = PROJECT_ROOT / "results"
-RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+FIGURES_DIR = RESULTS_DIR / "figures"
 
 DATA_FILE = DATA_DIR / "Data_histórica_de_calidad_de_agua_20260210.csv"
 
@@ -67,7 +68,10 @@ def main() -> None:
         grid_size=maximo,
         output_dir=RESULTS_DIR,
     )
-    print(f"  best.txt → shape={best_global[0]:.8f}, rate={best_global[1]:.8f}, RD={best_global[2]:.2e}")
+    print(
+        f"  best.txt → shape={best_global[0]:.8f}, "
+        f"rate={best_global[1]:.8f}, RD={best_global[2]:.2e}"
+    )
 
     # ------------------------------------------------------------------
     # 4. First bootstrap pass  (plumbumsampled — single call)
@@ -80,7 +84,10 @@ def main() -> None:
         grid_size=maximo,
         output_dir=RESULTS_DIR,
     )
-    print(f"  bestsampled.txt → shape={best_sampled[0]:.8f}, rate={best_sampled[1]:.8f}, RD={best_sampled[2]:.2e}")
+    print(
+        f"  bestsampled.txt → shape={best_sampled[0]:.8f}, "
+        f"rate={best_sampled[1]:.8f}, RD={best_sampled[2]:.2e}"
+    )
 
     # ------------------------------------------------------------------
     # 5. Iterative refinement loop
@@ -96,14 +103,12 @@ def main() -> None:
     )
 
     # ------------------------------------------------------------------
-    # 6. Final plot of the best fit
+    # 6. Final plot — shown on screen and saved to results/figures/
     # ------------------------------------------------------------------
     print("\n--- Final plot ---")
-    import numpy as np
-
     best_params = _load_best(RESULTS_DIR / "bestsampled.txt")
     samples = np.loadtxt(RESULTS_DIR / "samples.txt", dtype=int)
-    plot_best_fit(d, best_params, samples)
+    plot_best_fit(d, best_params, samples, figures_dir=FIGURES_DIR)
 
     print("\nDone.")
     print(f"  shape = {best_params[0]}")
@@ -113,4 +118,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

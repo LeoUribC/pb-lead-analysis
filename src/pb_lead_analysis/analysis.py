@@ -95,7 +95,7 @@ def load_lead_data(data_path: Path) -> np.ndarray:
     water = pd.read_csv(data_path)
 
     # Filter for bioavailable lead property
-    pb_mask = water["PROPIEDAD.OBSERVADA"] == "PLOMO POTENCIALMENTE BIODISPONIBLE"
+    pb_mask = water["PROPIEDAD OBSERVADA"] == "PLOMO POTENCIALMENTE BIODISPONIBLE"
     pb = water[pb_mask].copy()
 
     # Keep only rows whose RESULTADO is a plain number (not "<X.XX")
@@ -307,6 +307,7 @@ def plot_best_fit(
     d: np.ndarray,
     best_params: list[float],
     samples: np.ndarray,
+    figures_dir: Path | None = None,
 ) -> None:
     """Replicates R's ``grafica()`` function.
 
@@ -318,6 +319,9 @@ def plot_best_fit(
         ``[shape, rate, distance]``.
     samples:
         Bootstrap indices identifying the best sample.
+    figures_dir:
+        If provided, the figure is saved as ``figures_dir/best_fit.png``
+        in addition to being displayed on screen.
     """
     new_d = d[samples]
     dx, dy = _kde_xy(new_d)
@@ -329,7 +333,9 @@ def plot_best_fit(
 
     # Re-compute distance for verification
     rd = shape_distance(gxgy, dxdy)
-    _plot_fit(dxdy, gxgy, dist, label=f"RD={rd:.9f}")
+
+    save_path = (figures_dir / "best_fit.png") if figures_dir is not None else None
+    _plot_fit(dxdy, gxgy, dist, label=f"RD={rd:.9f}", save_path=save_path)
 
 
 def _plot_fit(
@@ -337,8 +343,15 @@ def _plot_fit(
     gxgy: np.ndarray,
     dist: float,
     label: str = "",
+    save_path: Path | None = None,
 ) -> None:
-    """Internal helper: plot empirical vs fitted density."""
+    """Internal helper: plot empirical vs fitted density.
+
+    Parameters
+    ----------
+    save_path:
+        If provided, the figure is saved to this path (PNG) before being shown.
+    """
     plt.figure(figsize=(8, 5))
     plt.plot(dxdy[:, 0], dxdy[:, 1], color="black", linewidth=2, label="Empirical KDE")
     plt.plot(
@@ -354,6 +367,12 @@ def _plot_fit(
     plt.ylabel("Density")
     plt.legend()
     plt.tight_layout()
+
+    if save_path is not None:
+        save_path.parent.mkdir(parents=True, exist_ok=True)
+        plt.savefig(save_path, dpi=150)
+        print(f"  Figure saved → {save_path}")
+
     plt.show()
 
 
@@ -396,4 +415,3 @@ def initial_gamma_params(d: np.ndarray) -> tuple[float, float]:
     # R names this "ParametroScale" but uses it as rate= in dgamma
     rate = (1.0 / n**2) * denom
     return float(shape), float(rate)
-
